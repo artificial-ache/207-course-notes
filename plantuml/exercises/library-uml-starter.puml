@@ -3,22 +3,11 @@ skinparam dpi 150
 skinparam classAttributeIconSize 0
 hide empty members
 
-' Your task (Chapter 8, Question 1): draw the UML class diagram for the library
-' specification — items, books, DVDs, reference-only items, members, librarians,
-' and holds.
-'
-' Define each type as a box, then connect them with the right arrows. One box
-' (Item) is filled in as an example — decide on the rest yourself. There is more
-' than one defensible answer.
-'
-' PlantUML cheat-sheet:
-'   interface Name { + method() : Type }
-'   abstract class Name { # field : Type }
-'   class Name { - field : Type }
-'   Parent    <|-- Child    ' generalization: Child extends Parent
-'   Interface <|.. Class    ' realization:    Class implements Interface
-' (Putting the parent/interface on the LEFT of the arrow keeps it on top, which
-'  is the convention used in these notes.)
+' Chapter 8, Question 1. Each Item represents one catalogued copy.
+' The library is the setting. Titles, catalogue numbers, member numbers,
+' loan periods and late fees are values. A current loan needs only a borrower
+' for this specification. A hold has its own identity as a pending request.
+' Member and Librarian have separate roles with no specified shared state.
 
 abstract class Item {
   - title : String
@@ -27,19 +16,66 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+abstract class BorrowableItem {
+  + {abstract} loanPeriodDays() : int
+  + borrow(borrower : Member) : void
+  + isOnLoan() : boolean
+  + placeHold(requester : Member) : Hold
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+class Book {
+  + loanPeriodDays() : int
+}
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+class DVD {
+  + loanPeriodDays() : int
+}
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+class ReferenceOnlyItem
 
-' TODO: add the arrows between all of your types.
+class Member {
+  - memberNumber : String
+  - lateFee : Money
+  + logIn(memberNumber : String) : boolean
+  + borrow(item : BorrowableItem) : void
+  + placeHold(item : BorrowableItem) : Hold
+  + clearLateFee() : void
+}
+
+class Hold
+
+class Librarian {
+  + addItem(catalogue : Catalogue, item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
+
+class Catalogue {
+  + addItem(item : Item) : void
+}
+
+Item <|-- BorrowableItem
+Item <|-- ReferenceOnlyItem
+BorrowableItem <|-- Book
+BorrowableItem <|-- DVD
+
+Catalogue "1" -- "0..*" Item : lists
+BorrowableItem "0..*" --> "0..1" Member : current borrower
+BorrowableItem "1" *-- "0..*" Hold : pending holds
+Hold "0..*" --> "1" Member : requester
+Librarian ..> Catalogue : adds items
+Librarian ..> Member : clears late fee
+
+note right of Catalogue
+  Each catalogue number identifies one item.
+end note
+
+note right of BorrowableItem
+  borrow requires an available item.
+  isOnLoan is true when a current borrower exists.
+  placeHold requires isOnLoan() to be true.
+end note
+
+note bottom of Book : Loan period is 21 days.
+note bottom of DVD : Loan period is 7 days.
 
 @enduml
